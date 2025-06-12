@@ -22,7 +22,54 @@ def remove_small_components(bw_image):
     return output
 
 class morphologicalFuncs:
+    
     def extract_morphological_features(b_thresh, roi1, img, original_img, name):
+        kept_mask = pcv.roi.filter(mask=b_thresh, roi=roi1, roi_type='partial')
+        kept_mask = remove_small_components(kept_mask)
+
+        img_height, img_width = img.shape[:2]
+        cropped_mask = kept_mask[0:img_height, 0:img_width]
+        cropped_img = img
+
+        # Skeletonize and prune
+        skeleton = pcv.morphology.skeletonize(mask=cropped_mask)
+        pruned_skel, seg_img, edge_objects = pcv.morphology.prune(skel_img=skeleton, size=150, mask=cropped_mask)
+
+        for size in [100, 50, 25, 2]:
+            pruned_skel, seg_img, edge_objects = pcv.morphology.prune(skel_img=pruned_skel, size=size, mask=cropped_mask)
+
+        # Segment sorting and analysis
+        leaf_obj, stem_obj = pcv.morphology.segment_sort(skel_img=pruned_skel, objects=edge_objects, mask=cropped_mask)
+        pcv.morphology.fill_segments(mask=cropped_mask, objects=leaf_obj, label="default")
+        pcv.morphology.find_branch_pts(skel_img=pruned_skel, mask=cropped_mask, label="default")
+        pcv.morphology.find_tips(skel_img=pruned_skel, mask=None, label="default")
+
+        # Set parameters for drawing (if needed later)
+        pcv.params.text_size = 5
+        pcv.params.text_thickness = 7
+        pcv.params.line_thickness = 10
+
+        segmented_img, labeled_img = pcv.morphology.segment_id(skel_img=pruned_skel, objects=leaf_obj, mask=cropped_mask)
+        pcv.morphology.segment_path_length(segmented_img=segmented_img, objects=leaf_obj, label="default")
+        pcv.analyze.size(img=cropped_img, labeled_mask=cropped_mask, label="default")
+
+        
+        obs1 = pcv.outputs.observations['default_1']
+
+        features = {
+            'ImageName': name,
+            'area': obs1['area']['value'],  
+            'width': obs1['width']['value'],
+            'height': obs1['height']['value'],         
+            'convex_hull_area': obs1['convex_hull_area']['value'],           
+            'exception': ''
+        }
+
+        return features
+
+
+
+    def extract_morphological_fullfeatures(b_thresh, roi1, img, original_img, name):
         kept_mask = pcv.roi.filter(mask=b_thresh, roi=roi1, roi_type='partial')
         kept_mask = remove_small_components(kept_mask)
 

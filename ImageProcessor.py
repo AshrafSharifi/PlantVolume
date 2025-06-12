@@ -1,13 +1,11 @@
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
-# from skimage.exposure import match_histograms
 from skimage.color import rgb2gray
 from skimage.filters import threshold_otsu
 from skimage.morphology import binary_closing, binary_opening, disk, remove_small_objects, remove_small_holes, thin
 from PIL import Image, ExifTags
-import numpy as np
-import cv2
+
 
 class ImageProcessor:
     
